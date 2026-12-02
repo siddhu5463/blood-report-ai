@@ -44,3 +44,22 @@ def test_pipeline_stops_after_ai_error(monkeypatch, sample_pdf, capsys):
     out = capsys.readouterr().out
     assert "Could not parse JSON" in out
     assert "PHASE 3" not in out
+
+
+def test_pdf_and_save_options(monkeypatch, sample_pdf, tmp_path, capsys):
+    import history_db
+
+    fake_gemini(monkeypatch, json.dumps(ANALYSIS))
+    db_path = str(tmp_path / "history.db")
+    monkeypatch.setattr(history_db, "DEFAULT_DB_PATH", db_path)
+    out_pdf = tmp_path / "analysis.pdf"
+
+    assert main.run_pipeline(sample_pdf, ["Anastrozole"], pdf_path=str(out_pdf), save=True) is True
+    assert out_pdf.read_bytes().startswith(b"%PDF")
+    assert "Saved to patient history" in capsys.readouterr().out
+
+    # Same file again: not saved twice
+    main.run_pipeline(sample_pdf, save=True)
+    assert "Already in patient history" in capsys.readouterr().out
+    [patient] = history_db.list_patients(history_db.connect(db_path))
+    assert patient["report_count"] == 1

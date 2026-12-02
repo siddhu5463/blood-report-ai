@@ -49,7 +49,8 @@ def test_sample_report_uses_printed_ranges(sample_values):
 
 def test_sample_report_patient_info(sample_pdf):
     info = process_blood_report(sample_pdf)["patient_info"]
-    assert info == {"report_date": "03/15/2024", "age": 45, "sex": "Male"}
+    assert info == {"report_date": "03/15/2024", "age": 45, "sex": "Male",
+                    "name": "John Doe", "patient_id": "PT-00123"}
 
 
 def test_sex_override(sample_pdf):
@@ -248,3 +249,17 @@ def test_report_date(text, expected):
 
 def test_date_of_birth_is_never_the_report_date():
     assert "report_date" not in extract_patient_info("Date of Birth: 05/22/1978")
+
+
+# ── Patient name and ID
+
+@pytest.mark.parametrize("text, expected", [
+    ("Patient Name: John Doe   Report Date: 03/15/2024", {"name": "John Doe"}),
+    ("Patient Name: Mary-Jane O'Neil\nMRN: 884512", {"name": "Mary-Jane O'Neil", "patient_id": "884512"}),
+    ("Patient ID: PT-00123   Gender: Male", {"patient_id": "PT-00123", "sex": "Male"}),
+    ("Patient Name: Jo Doe Ordering Physician: Dr. X", {"name": "Jo Doe"}),
+])
+def test_patient_name_and_id(text, expected):
+    info = extract_patient_info(text)
+    for field, value in expected.items():
+        assert info[field] == value

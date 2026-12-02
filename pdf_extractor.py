@@ -328,6 +328,20 @@ def extract_patient_info(text):
     if age_match:
         info["age"] = int(age_match.group(1))
 
+    # Patient ID / MRN and name — used only to file the report under the right patient
+    # in the local history. They are never sent to the AI.
+    id_match = re.search(r'\b(?:Patient\s*ID|MRN|Medical\s*Record\s*(?:No\.?|Number))\s*[:#\-]?\s*([A-Za-z0-9][A-Za-z0-9-]*)',
+                         text, re.IGNORECASE)
+    if id_match:
+        info["patient_id"] = id_match.group(1)
+
+    name_match = re.search(r'\bPatient\s*Name\s*[:\-]\s*([^\n]+)', text, re.IGNORECASE)
+    if name_match:
+        # The rest of the line may hold another field, e.g. "John Doe Report Date: 03/15/2024"
+        name = re.split(r'\s+[A-Z][A-Za-z.]*(?:\s+[A-Za-z.]+)?\s*:', name_match.group(1))[0].strip()
+        if name:
+            info["name"] = name
+
     # Look for "Gender: Male", "Sex: F" etc.
     sex_match = re.search(r'\b(?:Gender|Sex)\s*[:\-]?\s*(Male|Female|M|F)\b', text, re.IGNORECASE)
     if sex_match:
