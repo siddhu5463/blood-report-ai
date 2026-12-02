@@ -41,3 +41,6 @@ sample_blood_report.pdf
 
 # Test cache
 .pytest_cache/
+
+# Local patient history (names + lab results — never commit)
+patient_history.db

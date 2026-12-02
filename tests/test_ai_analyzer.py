@@ -115,3 +115,10 @@ def test_prompt_lists_every_value():
 def test_prompt_includes_patient_info():
     prompt = ai_analyzer.build_prompt(VALUES, {"age": 52, "sex": "Female", "report_date": "01/02/2024"})
     assert "PATIENT: 52 years old, Female" in prompt
+
+
+def test_patient_name_and_id_are_never_sent():
+    prompt = ai_analyzer.build_prompt(VALUES, {"name": "John Doe", "patient_id": "PT-00123", "age": 45, "sex": "Male"})
+    assert "John" not in prompt
+    assert "PT-00123" not in prompt
+    assert "45 years old, Male" in prompt

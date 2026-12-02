@@ -16,6 +16,9 @@ to an internal medicine database, and checks doctor prescriptions — all inside
 - 💊 **Medicine Suggestions** — Recommends only from an internal product database (no external suggestions)
 - 📋 **Prescription Checker** — Compares doctor's prescription against AI findings with a match score
 - 📊 **Dashboard** — Full Streamlit web UI with charts, tabs, and progress tracking
+- 📄 **PDF Export** — Download the full analysis (values, AI findings, suggestions, prescription check) as a PDF
+- 📈 **Patient History** — Save reports per patient, compare the latest with the previous one, and chart trends over time
+- 👥 **Multiple Patients** — Reports are filed by patient ID (or name); browse and delete stored patients
 - 🔒 **Scope Enforcement** — Automatically flags issues outside HRT scope as "Refer to Specialist"
 
 ---
@@ -30,6 +33,8 @@ blood-report-ai/
 ├── ai_analyzer.py             # Phase 2 — Google Gemini AI analysis
 ├── medicine_db.py             # Phase 3 — Internal medicine database logic
 ├── prescription_checker.py    # Phase 4 — Prescription vs AI comparison
+├── report_export.py           # PDF export of the full analysis
+├── history_db.py              # Patient history (local SQLite database)
 │
 ├── medicines.json             # Internal medicine/product database
 ├── main.py                    # Terminal pipeline (runs all phases)
@@ -124,6 +129,7 @@ Add `--rx` to also check a prescription (Phase 4), and `--sex` if the report doe
 ```bash
 python main.py sample_blood_report.pdf --rx "Anastrozole, Metformin 500mg, Aspirin"
 python main.py some_report.pdf --sex Female
+python main.py sample_blood_report.pdf --pdf analysis.pdf --save   # write a PDF, save to history
 ```
 
 ---
@@ -153,6 +159,28 @@ Phase 4: prescription_checker.py
 Phase 5: app.py (Streamlit)
     Displays everything in a web dashboard with charts
 ```
+
+---
+
+## 📈 Patient History
+
+In the app, analyse a report and click **💾 Save to patient history**, then open
+**📈 Patient history** in the sidebar to see:
+
+- every stored patient, with how many reports each has
+- the latest report compared with the previous one: change per test (▲/▼ and %) and any
+  status change such as *Low → Normal*
+- trend charts per test, with the normal range shaded (flagged tests are pre-selected)
+
+Reports are filed by the **patient ID** printed on the report (or MRN), otherwise by the
+**patient name**; if the report has neither, the app asks for a name. The same PDF is only
+stored once per patient. Results are compared only when they use the same unit.
+
+**Where the data lives:** a SQLite file, `patient_history.db`, next to the code (set
+`BLOOD_REPORT_DB` to put it elsewhere). It holds patient names and lab results, so it is
+git-ignored and never sent anywhere — patient names and IDs are not sent to Gemini either.
+On **Streamlit Cloud the disk is wiped on every redeploy**, so history there is temporary;
+use a local install (or a hosted database) to keep it.
 
 ---
 
@@ -241,13 +269,15 @@ never flagged High or Low.
 | Variable         | Description                    | Required |
 |------------------|--------------------------------|----------|
 | `GEMINI_API_KEY` | Google AI Studio API key       | ✅ Yes   |
+| `BLOOD_REPORT_DB` | Path of the patient history database (default `patient_history.db`) | ❌ No |
 
 ---
 
 ## 🔒 Privacy
 
 The extracted lab values, plus the patient's age and sex, are sent to Google's Gemini API.
-Names and IDs are not sent. On the **free tier, Google may use submitted data to improve its
+Names and IDs are not sent. Saved patient history stays in a local database file (see
+*Patient History* above). On the **free tier, Google may use submitted data to improve its
 products**, so only use the sample report or other made-up data with a free key. Real patient
 data would need a paid plan with a proper data-processing agreement (and HIPAA/GDPR review),
 plus authentication on the app.
@@ -267,10 +297,10 @@ plus authentication on the app.
 
 ## 📈 Future Improvements
 
-- [ ] Patient history tracking — compare old vs new blood reports over time
-- [ ] Progress charts — show improvement/decline after treatment
-- [ ] PDF report export — download the full analysis as a PDF
-- [ ] Multi-patient support — manage multiple patient records
+- [x] Patient history tracking — compare old vs new blood reports over time
+- [x] Progress charts — show improvement/decline after treatment
+- [x] PDF report export — download the full analysis as a PDF
+- [x] Multi-patient support — manage multiple patient records
 - [ ] Authentication — login system for clinic staff
 - [ ] Better PDF parsing — handle more blood report formats
 
